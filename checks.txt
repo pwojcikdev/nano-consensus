@@ -2,6 +2,9 @@
 #
 # check is "base" (the configuration's own invariants), or "invariant <name>" or "property <name>" on top of them.
 # expected is "holds", "violated" (the named invariant or property) or "violated <invariant>" (one of the base ones).
+# Lines starting with "##" name a theme, as in SCENARIOS.md.
+
+## Baseline
 
 # No forks, weight moving between three voters
 baseline-safety         | MC_Baseline     | base                                  | holds    |
@@ -10,6 +13,8 @@ baseline-live           | MC_Baseline     | property EventuallySettled          
 baseline-restart        | MC_Baseline     | invariant NoDeadEnd                   | holds    | Faults<-MC_FaultsCrash
 baseline-restart-live   | MC_Baseline     | property EventuallySettled            | holds    | Faults<-MC_FaultsCrash
 baseline-dropped        | MC_Baseline     | invariant NoDeadEnd                   | holds    | Faults<-MC_FaultsDrop
+
+## Forks between honest voters
 
 # A fork between two voters of unequal weight, watched by a node that does not vote
 observer-safety         | MC_Observer     | invariant NoFinalVoteSplit            | holds    |
@@ -38,6 +43,8 @@ fork-blocked-final      | MC_Fork         | invariant FinalQuorumConfirms       
 # Four honest voters, one forked root
 four-voters-split       | MC_FourVoters   | invariant NoFinalVoteSplit            | violated |
 four-voters-hopeless    | MC_FourVoters   | invariant EveryRootWinnable           | violated |
+
+## After a final vote split
 
 # The aftermath of a split: one large representative bound to the other fork
 bound-16-settles        | MC_Bound        | invariant NoDeadEnd                   | holds    | BigWeight=16
@@ -71,6 +78,8 @@ returning-30-ordering   | MC_Returning    | invariant MC_NeverCemented          
 returning-35-stuck      | MC_Returning    | invariant MC_NeverCemented            | holds    |
 returning-35-fixed      | MC_Returning    | invariant MC_NeverCemented            | violated | DynamicQuorum=FALSE
 
+## Byzantine representatives
+
 # A Byzantine representative next to two honest voters
 byzantine-33-safety     | MC_Byzantine    | base                                  | holds    |
 byzantine-34-agreement  | MC_Byzantine    | base                                  | violated Agreement | ByzWeight=34
@@ -87,6 +96,8 @@ byzantine-13-stale      | MC_Byzantine    | base                                
 
 # A Byzantine representative next to three honest voters
 byzantine-three-34      | MC_ByzantineThree | base                                | violated Agreement | ByzWeight=34
+
+## Online weight and the quorum delta
 
 # Two voters that lose sight of each other, quorum delta from the online weight
 partition-history       | MC_Partition    | base                                  | holds    |
@@ -111,6 +122,8 @@ pending-34-floor        | MC_Pending      | invariant NoDeadEnd                 
 pending-fork-33-safety  | MC_Pending      | base                                  | holds    | BlockDef<-MC_WithFork HashRank<-MC_WithForkRank InitPublished={"A","B"} Owner<-MC_OwnerCareless
 pending-fork-34-early   | MC_Pending      | base                                  | violated Agreement | Sent=34 BlockDef<-MC_WithFork HashRank<-MC_WithForkRank InitPublished={"A","B"} Owner<-MC_OwnerCareless
 pending-fork-34-honest  | MC_Pending      | base                                  | holds    | Sent=34 BlockDef<-MC_WithFork HashRank<-MC_WithForkRank InitPublished={"A","B"}
+
+## Moving weight
 
 # A fork while a balance moves from one voter to the other: voters of 34 and 33, 33 moving
 redelegation-33-safety  | MC_Redelegation | base                                  | holds    |
@@ -157,6 +170,8 @@ weighted-byz-17-16      | MC_WeightedFork | base                                
 weighted-byz-17-17      | MC_WeightedFork | base                                  | violated Agreement | W1=33 W2=33 W3=17 Byzantine={n3} ByzNormalTs={1}
 weighted-byz-32-1       | MC_WeightedFork | base                                  | holds    | W1=34 W2=33 W3=32 Byzantine={n3} ByzNormalTs={1}
 weighted-byz-33-1       | MC_WeightedFork | base                                  | violated Agreement | W1=33 W2=33 W3=33 Byzantine={n3} ByzNormalTs={1}
+
+## Dependencies between accounts
 
 # The accounts around a forked send that can no longer be confirmed
 dependencies-safety     | MC_Dependencies | base                                  | holds    |

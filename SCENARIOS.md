@@ -1,10 +1,12 @@
 # Scenarios and results
 
-Every scenario of the [Nano consensus model](README.md), with how each check of `checks.txt` and `checks-slow.txt` came out and what the random runs of `simulations.txt` measured. Rule numbers refer to [What is modelled](README.md#what-is-modelled) and property names to [Properties](README.md#properties); [FINDINGS.md](FINDINGS.md) says what the results show.
+Every scenario of the [Nano consensus model](README.md), with how each check of `checks.txt` and `checks-slow.txt` came out and what the random runs of `simulations.txt` measured. Rule numbers refer to [What is modelled](README.md#what-is-modelled) and property names to [Properties](README.md#properties); [FINDINGS.md](FINDINGS.md) says what the results show. Scenarios are grouped by theme, in the order of `checks.txt`.
 
 Weights are out of 100 and delta is 67 unless a scenario moves it. "States" counts the distinct states TLC explored; a check that finds a violation stops at the first one. A violated probe is a result, not a failed check: `checks.txt` records the outcome each check is expected to have, and every check below has it.
 
-## No forks: `MC_Baseline`
+## Baseline
+
+### No forks: `MC_Baseline`
 
 A send, its receive and a change of representative move weight between three voters (40, 30, 30) while the three blocks are confirmed. Every owner is honest.
 
@@ -17,7 +19,9 @@ A send, its receive and a change of representative move weight between three vot
 | `baseline-restart-live` | `EventuallySettled`, with one node restart | holds | 1,583,508 |
 | `baseline-dropped` | `NoDeadEnd`, with one election timeout and one backlog rollback | holds | 2,557,377 |
 
-## A fork between two voters: `MC_Observer`
+## Forks between honest voters
+
+### A fork between two voters: `MC_Observer`
 
 One account signs two blocks at a root. Two voters of 60 and 40 hold the weight; a third node only follows.
 
@@ -31,7 +35,7 @@ One account signs two blocks at a root. Two voters of 60 and 40 hold the weight;
 | `observer-rollback` | `NoDeadEnd`, with one election timeout and one backlog rollback | violated | 235,646 |
 | `observer-all-faults` | The properties that must hold, with one restart, election timeout, cache eviction and backlog rollback | hold | 10,334,731 |
 
-## Blocks built on a fork: `MC_Successors`
+### Blocks built on a fork: `MC_Successors`
 
 The same two voters. The account signs one more block on top of each of its two blocks, and elections also start on blocks whose dependencies are not cemented.
 
@@ -42,7 +46,7 @@ The same two voters. The account signs one more block on top of each of its two 
 | `successors-live` | `EventuallySettled` | holds | 1,665 |
 | `successors-rollback` | The properties that must hold, with one election timeout and one backlog rollback | hold | 52,114 |
 
-## A fork between three voters: `MC_Fork`
+### A fork between three voters: `MC_Fork`
 
 One account signs two blocks at a root. Three honest voters (34, 33, 33) stay online.
 
@@ -57,7 +61,9 @@ One account signs two blocks at a root. Three honest voters (34, 33, 33) stay on
 | `fork-live` | `EventuallySettled` | violated | 221,719 |
 | `fork-blocked-final` | `FinalQuorumConfirms` | violated | 6,390 |
 
-## A fork between four voters: `MC_FourVoters`
+\* in `checks-slow.txt`
+
+### A fork between four voters: `MC_FourVoters`
 
 The same fork between four honest voters of 25 each, so that quorum takes three of them.
 
@@ -66,7 +72,9 @@ The same fork between four honest voters of 25 each, so that quorum takes three 
 | `four-voters-split` | `NoFinalVoteSplit` | violated | 96,063 |
 | `four-voters-hopeless` | `EveryRootWinnable` | violated | 2,496,867 |
 
-## After a split: `MC_Bound`
+## After a final vote split
+
+### After a split: `MC_Bound`
 
 Starts where a representative of weight k has its final vote on record for block B, a second one holding 90 - k has its final vote for block A, and a third one holding 10 has not voted. Every ledger holds A and every node knows both blocks.
 
@@ -77,7 +85,7 @@ Starts where a representative of weight k has its final vote on record for block
 | `bound-30-ordering` | No node ever cements at the root, k = 30 | violated | 210 |
 | `bound-35-stuck` | No node ever cements at the root, k = 35, with restarts, election timeouts and cache evictions | holds | 111,975 |
 
-## After a split, weight moves: `MC_BoundMove`
+### After a split, weight moves: `MC_BoundMove`
 
 Starts like `MC_Bound` with two voters: one holding 35 has its final vote on record for block B, the other holding 65 for block A. An honest account then moves part of that weight to another representative with a change block.
 
@@ -94,7 +102,7 @@ Starts like `MC_Bound` with two voters: one holding 35 has its final vote on rec
 | `bound-three-20-settles` | `NoDeadEnd`, with the third voter of `MC_Bound`, 20 of the 35 move | holds | 1,195,764 |
 | `bound-three-18-dead-end` | The same, 18 move | violated | 549,465 |
 
-## A split, then offline weight returns: `MC_Returning`
+### A split, then offline weight returns: `MC_Returning`
 
 Starts like `MC_Bound`: a representative of weight k has its final vote on record for block B and a second one holding 85 - k for block A. A third one holding 15 was offline and comes back. The two running nodes had stopped counting it as online, so their delta is 56, 67% of the 85 they see.
 
@@ -107,7 +115,9 @@ Starts like `MC_Bound`: a representative of weight k has its final vote on recor
 | `returning-35-stuck` | No node ever cements at the root, k = 35 | holds | 48,425 |
 | `returning-35-fixed` | The same with online weight tracking off, so that delta stays at 56 | violated | 383 |
 
-## A byzantine representative: `MC_Byzantine`
+## Byzantine representatives
+
+### A byzantine representative: `MC_Byzantine`
 
 One account signs two blocks at a root. Two honest voters share the weight the byzantine representative does not hold.
 
@@ -129,7 +139,7 @@ In the checks below the nodes track the online weight with a minimum of 60, and 
 | `byzantine-14-stale` | The same, byzantine weight 14, without rule 9 | `Agreement` violated | 59,763 |
 | `byzantine-13-stale` | The same, byzantine weight 13, without rule 9 | hold | 165,424 |
 
-## A byzantine representative next to three voters: `MC_ByzantineThree`
+### A byzantine representative next to three voters: `MC_ByzantineThree`
 
 The same fork with three honest voters. With the byzantine representative at 33% they hold 34%, 16.5% and 16.5%, so the heaviest one confirms with the byzantine weight alone and the two lighter ones cannot. Balances are in half percents, which puts delta at 134 of 200.
 
@@ -137,7 +147,9 @@ The same fork with three honest voters. With the byzantine representative at 33%
 |---|---|---|---|
 | `byzantine-three-34` | The properties that must hold, byzantine weight 34% | `Agreement` violated | 1,331,920 |
 
-## A partition: `MC_Partition`
+## Online weight and the quorum delta
+
+### A partition: `MC_Partition`
 
 One account signs two blocks at a root while two voters of 50 each may lose sight of each other. Nodes track the online weight and derive delta from it.
 
@@ -148,7 +160,7 @@ One account signs two blocks at a root while two voters of 50 each may lose sigh
 | `partition-high-minimum` | The same, minimum 77, no trended weight | hold | 5,968 |
 | `partition-low-minimum` | The same, minimum 50, trended weight 100 | `Agreement` violated | 11,327 |
 
-## Weight that never votes: `MC_Offline`
+### Weight that never votes: `MC_Offline`
 
 No forks. 40 of the weight is delegated to a representative that never votes; the trended weight still counts it.
 
@@ -158,7 +170,7 @@ No forks. 40 of the weight is delegated to a representative that never votes; th
 | `offline-live` | `EventuallySettled`, minimum 50 | holds | 89 |
 | `offline-halts` | `NoDeadEnd`, minimum 70 | violated | 15 |
 
-## An amount in transit: `MC_Pending`
+### An amount in transit: `MC_Pending`
 
 No forks, every owner honest. An account under the first voter sends its whole balance to an account under the second voter, and the two voters share the rest. Between the send and its receive the amount counts for no representative.
 
@@ -174,7 +186,9 @@ No forks, every owner honest. An account under the first voter sends its whole b
 | `pending-fork-34-early` | The same, 34 sent and received early | `Agreement` violated | 9,598 |
 | `pending-fork-34-honest` | The same, 34 sent, the receiver waits | hold | 20,639 |
 
-## Weight moving during a fork: `MC_Redelegation`
+## Moving weight
+
+### Weight moving during a fork: `MC_Redelegation`
 
 One account signs two blocks at a root while the honest owner of another account moves its balance to another representative with a change block. Unless a check says otherwise, two voters hold 34 and 33 of their own and 33 move from the first to the second.
 
@@ -210,7 +224,7 @@ With the fork, the balance arrives from a representative that never votes. The v
 | `arriving-35-unseen` | The same, and a node may lose sight of a running voter | `Agreement` violated | 29,339 |
 | `arriving-55-dynamic` | The same as the second, 55 arriving | `Agreement` violated | 4,145 |
 
-## A fork that carries the balance: `MC_WeightedFork`
+### A fork that carries the balance: `MC_WeightedFork`
 
 One account signs two change blocks at a root, each naming a different voter, and holds a balance. A node counts that balance for the voter the block in its ledger names. Two voters, unless a check adds a third, honest or byzantine.
 
@@ -230,7 +244,9 @@ One account signs two change blocks at a root, each naming a different voter, an
 | `weighted-byz-32-1` | The same; byzantine weight 32, the account holds 1 | hold | 13,511 |
 | `weighted-byz-33-1` | The same; byzantine weight 33, the account holds 1 | `Agreement` violated | 3,379 |
 
-## Around a send that cannot be confirmed: `MC_Dependencies`
+## Dependencies between accounts
+
+### Around a send that cannot be confirmed: `MC_Dependencies`
 
 Starts with the two voters' final votes on record for different sends of one account. The destination of one send receives it before it is cemented; an unrelated honest account changes its representative.
 
@@ -240,7 +256,7 @@ Starts with the two voters' final votes on record for different sends of one acc
 | `dependencies-honest` | `HonestNeverStuck` | holds | 2,000 |
 | `dependencies-careless` | The receive is decided at every node | violated | 2,000 |
 
-## A forked send and its receive: `MC_ForkedSend`
+### A forked send and its receive: `MC_ForkedSend`
 
 Starts from nothing. One account signs two sends at a root, to different accounts, and the destination of one receives it as soon as it is released. Three honest voters (34, 33, 33) stay online. The balance sent carries no voting weight, and elections also start on blocks whose dependencies are not cemented.
 
@@ -248,8 +264,6 @@ Starts from nothing. One account signs two sends at a root, to different account
 |---|---|---|---|
 | `forked-send-safety` | The properties that must hold | hold | 1,329,382 |
 | `forked-send-receive` | The receive is decided at every node | violated | 534,500 |
-
-\* in `checks-slow.txt`
 
 ## Random runs of a fork: `MC_Weights`
 
