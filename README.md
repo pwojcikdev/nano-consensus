@@ -87,24 +87,24 @@ Confirmation follows these rules of the node:
 8. The quorum delta is 67% of the largest of three weights: the online weight the node observes, its trended online weight and the configured minimum.
 9. A representative counts towards the online weight from the moment one of its votes reaches an election of the node, or it answers a probe, until the node has not heard from it for ten minutes. An election ends within five minutes, so no election holds the vote of a representative its node has stopped counting.
 
-| Model | Node |
-|---|---|
-| `ReceiveBlock` | `block_processor::process_one`, `ledger_processor`, `active_elections::handle_fork`, `fork_cache` |
-| `Started`, `StartElection`, `Activatable` | `active_elections::insert`, `scheduler::priority::activate`, `scheduler::hinted`, `scheduler::optimistic` |
-| `ReceiveVote`, `Supersedes` | `vote_router::vote`, `election::vote`, `election_ballot::vote` |
-| `TallyOf` | `election_ballot::evaluate` |
-| `React` | `election::confirm_if_quorum`, `election::evaluate_locked`, `block_processor::force`, `block_processor::rollback_competitor`, `ledger::rollback`, `cementing_set::run_batch`, `ledger::cement`, `active_elections::block_cemented` |
-| `Reevaluate` | `election::tick`, `election::broadcast_vote_locked` |
-| `VoteNormal` | `vote_generator::process_normal`, `voting_policy::vote` |
-| `ProcessFinal` | `vote_generator::process_final`, `voting_policy::vote_final`, the final vote store |
-| `ReplyFinal` | `vote_replier::process`, `voting_policy::reply_final` |
-| `Weight` | `ledger::weight` |
-| `DeltaOf`, `Observe`, `Trim`, `Sample` | `online_reps::delta`, `online_reps::observe`, `online_reps::trim` and its wait against `election::time_to_live`, `online_reps::sample`, `rep_crawler` |
-| `Expire` | The time to live in `election::tick`, `scheduler::bucket::cancel_lowest_election` |
-| `EvictFork` | `fork_cache::put` |
-| `Rollback` | `bounded_backlog::perform_rollbacks` |
-| `Crash`, `Recover` | A node restart: the ledger, the cemented blocks, the final votes and the trended weight are stored, everything else is lost |
-| `Hold`, `Restart` | None: the rules below that the node does not have |
+| Model | Node | What it does |
+|---|---|---|
+| `ReceiveBlock` | `block_processor::process_one`, `ledger_processor`, `active_elections::handle_fork`, `fork_cache` | A released block reaches a node. If it extends the ledger it goes in, and an election starts at once when the block is eligible; if its root is taken, it goes to the fork cache and joins a running election there. |
+| `Started`, `StartElection`, `Activatable` | `active_elections::insert`, `scheduler::priority::activate`, `scheduler::hinted`, `scheduler::optimistic` | `Started` is a new election on the ledger block with the cached forks of its root and an empty ballot. `StartElection` starts one later for an uncemented ledger block, after an expiry or once it became eligible. `Activatable` is when a scheduler does so: dependencies cemented, final votes cached for the block adding up to delta, or, with `Optimistic`, the block heads its account. |
+| `ReceiveVote`, `Supersedes` | `vote_router::vote`, `election::vote`, `election_ballot::vote` | A vote reaches a running election that holds its block. It replaces the representative's earlier vote only if newer: a higher timestamp, or the same timestamp and a higher hash. With `DynamicQuorum` the representative counts as online from then on. The election then reacts. |
+| `TallyOf` | `election_ballot::evaluate` | Weighs a ballot with the node's ledger weights. Once the votes add up to delta the winner moves to the heaviest block, ties going to the higher hash. Reports quorum (the winner leads every other block by delta) and final quorum (final votes for the winner add up to delta). |
+| `React` | `election::confirm_if_quorum`, `election::evaluate_locked`, `block_processor::force`, `block_processor::rollback_competitor`, `ledger::rollback`, `cementing_set::run_batch`, `ledger::cement`, `active_elections::block_cemented` | What an election does after a tally: takes the new winner; puts it in the ledger once it can take the root's place, rolling back the block there and everything built on it, never a cemented block; cements a decided winner with all it depends on and ends their elections; at quorum, a voter with no final vote on record for the root queues a request for one, replacing any queued for the root. |
+| `Reevaluate` | `election::tick`, `election::broadcast_vote_locked` | Tallies an election again without a new vote, which matters once weights, delta or the ledger moved under it. |
+| `VoteNormal` | `vote_generator::process_normal`, `voting_policy::vote` | A voter casts a non-final vote for its election's winner while the election lacks quorum (or a what-if keeps it on the normal path), the winner is in its ledger with its dependencies cemented, no final vote of the voter is on record for the root, and its last vote, if any, was for another block. Timestamps count up from one to `MaxTs`. The vote also enters the voter's own election. |
+| `ProcessFinal` | `vote_generator::process_final`, `voting_policy::vote_final`, the final vote store | Handles a queued request: if the block is in the ledger with its dependencies cemented and the root has no final vote on record for another block, records the final vote for good and broadcasts it, into the voter's own election too when that holds the block; otherwise drops the request. |
+| `ReplyFinal` | `vote_replier::process`, `voting_policy::reply_final` | A voter asked about a block it has cemented answers with a final vote for it. With a final vote already on record for the root, that recorded vote is the answer and is out already. |
+| `Weight` | `ledger::weight` | A representative's weight in one ledger: the balances of the accounts whose latest block there, cemented or not, names it, plus those of accounts without modelled blocks that start out delegated to it. |
+| `DeltaOf`, `Observe`, `Trim`, `Sample` | `online_reps::delta`, `online_reps::observe`, `online_reps::trim` and its wait against `election::time_to_live`, `online_reps::sample`, `rep_crawler` | `DeltaOf` is `QuorumPercent` of the largest of the online weight, the trended weight and `MinOnline`. With `DynamicQuorum`, `Observe` adds a running voter or a byzantine representative to the online set, as answering a probe does. `Trim` drops one: a stopped voter, a running one with `TrimLive`, a byzantine one at will, but never while a running election of the node holds its vote unless `StaleVotes`. `Sample` moves the trended weight to the online weight when that is at least `MinOnline`. |
+| `Expire` | The time to live in `election::tick`, `scheduler::bucket::cancel_lowest_election` | A running election ends and loses its ballot, as on a timeout or a cancellation for capacity. Spends from the fault budget. |
+| `EvictFork` | `fork_cache::put` | A block drops out of the fork cache. Spends from the fault budget. |
+| `Rollback` | `bounded_backlog::perform_rollbacks` | The backlog rolls back an uncemented block whose root has no election, with everything built on it, and ends the elections of those blocks. Spends from the fault budget. |
+| `Crash`, `Recover` | A node restart | `Crash` stops a node: the ledger, the cemented blocks, the final votes and the trended weight are stored; elections, the fork cache, queued final vote requests and the online set are lost. Spends from the fault budget. `Recover` starts it again. |
+| `Hold`, `Restart` | None | What-ifs, off by default. `Hold` counts one of the voter's own steps while its winner keeps leading by delta (`FinalHold`). `Restart` starts an undecided election again from the block its tally favours, keeping its votes (`StickyVote`). |
 
 Two constants switch on rules the node does not have, proposed against splits of final votes. Both default to the node's behaviour, and the checks run with them off.
 
