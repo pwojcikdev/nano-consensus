@@ -1,0 +1,168 @@
+# id | module | check | expected | constants replaced in the module's configuration
+#
+# check is "base" (the configuration's own invariants), or "invariant <name>" or "property <name>" on top of them.
+# expected is "holds", "violated" (the named invariant or property) or "violated <invariant>" (one of the base ones).
+
+# No forks, weight moving between three voters
+baseline-safety         | MC_Baseline     | base                                  | holds    |
+baseline-no-dead-end    | MC_Baseline     | invariant NoDeadEnd                   | holds    |
+baseline-live           | MC_Baseline     | property EventuallySettled            | holds    |
+baseline-restart        | MC_Baseline     | invariant NoDeadEnd                   | holds    | Faults<-MC_FaultsCrash
+baseline-restart-live   | MC_Baseline     | property EventuallySettled            | holds    | Faults<-MC_FaultsCrash
+baseline-dropped        | MC_Baseline     | invariant NoDeadEnd                   | holds    | Faults<-MC_FaultsDrop
+
+# A fork between two voters of unequal weight, watched by a node that does not vote
+observer-safety         | MC_Observer     | invariant NoFinalVoteSplit            | holds    |
+observer-no-dead-end    | MC_Observer     | invariant NoDeadEnd                   | holds    |
+observer-live           | MC_Observer     | property EventuallySettled            | holds    |
+observer-restart        | MC_Observer     | invariant NoDeadEnd                   | holds    | Faults<-MC_FaultsRestart
+observer-restart-live   | MC_Observer     | property EventuallySettled            | holds    | Faults<-MC_FaultsRestart
+observer-rollback       | MC_Observer     | invariant NoDeadEnd                   | violated | Faults<-MC_FaultsRollback
+observer-all-faults     | MC_Observer     | base                                  | holds    | Faults<-MC_FaultsAll
+
+# The same two voters, with a block built on each side of the fork
+successors-safety       | MC_Successors   | base                                  | holds    |
+successors-no-dead-end  | MC_Successors   | invariant NoDeadEnd                   | holds    |
+successors-live         | MC_Successors   | property EventuallySettled            | holds    |
+successors-rollback     | MC_Successors   | base                                  | holds    | Faults<-MC_FaultsRollback
+
+# Three honest voters, one forked root
+fork-safety             | MC_Fork         | base                                  | holds    |
+fork-safety-deeper      | MC_Fork         | base                                  | holds    | MaxTs=4
+fork-split              | MC_Fork         | invariant NoFinalVoteSplit            | violated |
+fork-hopeless           | MC_Fork         | invariant EveryRootWinnable           | violated |
+fork-dead-end           | MC_Fork         | invariant NoDeadEnd                   | violated |
+fork-live               | MC_Fork         | property EventuallySettled            | violated |
+fork-blocked-final      | MC_Fork         | invariant FinalQuorumConfirms         | violated |
+
+# Four honest voters, one forked root
+four-voters-split       | MC_FourVoters   | invariant NoFinalVoteSplit            | violated |
+four-voters-hopeless    | MC_FourVoters   | invariant EveryRootWinnable           | violated |
+
+# The aftermath of a split: one large representative bound to the other fork
+bound-16-settles        | MC_Bound        | invariant NoDeadEnd                   | holds    | BigWeight=16
+bound-30-dead-end       | MC_Bound        | invariant NoDeadEnd                   | violated |
+bound-30-ordering       | MC_Bound        | invariant MC_NeverCemented            | violated |
+bound-35-stuck          | MC_Bound        | invariant MC_NeverCemented            | holds    | BigWeight=35 Faults<-MC_FaultsRestart
+
+# The same aftermath between two voters, 35 bound to the other fork: weight moves away from it to the other voter
+bound-away-19-settles   | MC_BoundMove    | invariant NoDeadEnd                   | holds    | Moved=19
+bound-away-18-dead-end  | MC_BoundMove    | invariant NoDeadEnd                   | violated | Moved=18
+bound-away-2-ordering   | MC_BoundMove    | invariant MC_NeverCemented            | violated | Moved=2
+bound-away-1-stuck      | MC_BoundMove    | invariant MC_NeverCemented            | holds    | Moved=1
+bound-away-rollback     | MC_BoundMove    | invariant NoDeadEnd                   | holds    | Faults<-MC_FaultsRollback
+
+# All of it leaves for a representative that never votes
+bound-gone-stuck        | MC_BoundMove    | invariant MC_NeverCemented            | holds    | Moved=35 To=gone
+
+# 16 bound, and weight moves toward it
+bound-toward-1          | MC_BoundMove    | invariant NoDeadEnd                   | violated | BigWeight=16 Moved=1 From=rest To=big
+bound-toward-18         | MC_BoundMove    | invariant MC_CementedByAllOrNone      | violated | BigWeight=16 Moved=18 From=rest To=big
+
+# With the third voter of MC_Bound, which holds 10 and has not voted
+bound-three-20-settles  | MC_BoundMove    | invariant NoDeadEnd                   | holds    | LateWeight=10 Nodes={big,rest,late} Voters={big,rest,late} InitUp={big,rest,late}
+bound-three-18-dead-end | MC_BoundMove    | invariant NoDeadEnd                   | violated | Moved=18 LateWeight=10 Nodes={big,rest,late} Voters={big,rest,late} InitUp={big,rest,late}
+
+# The aftermath of a split with weight that was offline and comes back
+returning-16-settles    | MC_Returning    | invariant NoDeadEnd                   | holds    | BoundWeight=16
+returning-16-live       | MC_Returning    | property EventuallySettled            | holds    | BoundWeight=16
+returning-30-dead-end   | MC_Returning    | invariant NoDeadEnd                   | violated | BoundWeight=30
+returning-30-ordering   | MC_Returning    | invariant MC_NeverCemented            | violated | BoundWeight=30
+returning-35-stuck      | MC_Returning    | invariant MC_NeverCemented            | holds    |
+returning-35-fixed      | MC_Returning    | invariant MC_NeverCemented            | violated | DynamicQuorum=FALSE
+
+# A Byzantine representative next to two honest voters
+byzantine-33-safety     | MC_Byzantine    | base                                  | holds    |
+byzantine-34-agreement  | MC_Byzantine    | base                                  | violated Agreement | ByzWeight=34
+byzantine-20-dead-end   | MC_Byzantine    | invariant NoDeadEnd                   | violated | ByzWeight=20
+byzantine-20-no-fork    | MC_Byzantine    | invariant NoDeadEnd                   | holds    | ByzWeight=20 BlockDef<-MC_OneBlock HashRank<-MC_OneRank InitPublished={"A"}
+byzantine-2-split       | MC_Byzantine    | invariant NoFinalVoteSplit            | violated | ByzWeight=2
+
+# The same representative after an absence that took it out of the trended weight, showing up and falling silent
+byzantine-33-absent     | MC_Byzantine    | base                                  | holds    | DynamicQuorum=TRUE MinOnline=60 InitTrended=67
+byzantine-33-expiring   | MC_Byzantine    | base                                  | holds    | DynamicQuorum=TRUE MinOnline=60 InitTrended=67 Faults<-MC_FaultsExpire
+byzantine-14-absent     | MC_Byzantine    | base                                  | holds    | ByzWeight=14 DynamicQuorum=TRUE MinOnline=60 InitTrended=86
+byzantine-14-stale      | MC_Byzantine    | base                                  | violated Agreement | ByzWeight=14 DynamicQuorum=TRUE MinOnline=60 InitTrended=86 StaleVotes=TRUE
+byzantine-13-stale      | MC_Byzantine    | base                                  | holds    | ByzWeight=13 DynamicQuorum=TRUE MinOnline=60 InitTrended=87 StaleVotes=TRUE
+
+# A Byzantine representative next to three honest voters
+byzantine-three-34      | MC_ByzantineThree | base                                | violated Agreement | ByzWeight=34
+
+# Two voters that lose sight of each other, quorum delta from the online weight
+partition-history       | MC_Partition    | base                                  | holds    |
+partition-no-history    | MC_Partition    | base                                  | violated Agreement | InitTrended=0
+partition-high-minimum  | MC_Partition    | base                                  | holds    | InitTrended=0 MinOnline=77
+partition-low-minimum   | MC_Partition    | base                                  | violated Agreement | MinOnline=50
+
+# Weight delegated to a representative that never votes
+offline-recovers        | MC_Offline      | invariant NoDeadEnd                   | holds    |
+offline-live            | MC_Offline      | property EventuallySettled            | holds    |
+offline-halts           | MC_Offline      | invariant NoDeadEnd                   | violated | MinOnline=70
+
+# No fork: a send whose amount belongs to no representative until it is received
+pending-33-settles      | MC_Pending      | invariant NoDeadEnd                   | holds    |
+pending-33-live         | MC_Pending      | property EventuallySettled            | holds    |
+pending-34-halts        | MC_Pending      | invariant NoDeadEnd                   | violated | Sent=34
+pending-34-careless     | MC_Pending      | invariant NoDeadEnd                   | holds    | Sent=34 Owner<-MC_OwnerCareless
+pending-34-trend        | MC_Pending      | invariant NoDeadEnd                   | holds    | Sent=34 DynamicQuorum=TRUE MinOnline=50
+pending-34-floor        | MC_Pending      | invariant NoDeadEnd                   | violated | Sent=34 DynamicQuorum=TRUE MinOnline=70
+
+# The same send next to a fork of another account, received early or by an honest owner
+pending-fork-33-safety  | MC_Pending      | base                                  | holds    | BlockDef<-MC_WithFork HashRank<-MC_WithForkRank InitPublished={"A","B"} Owner<-MC_OwnerCareless
+pending-fork-34-early   | MC_Pending      | base                                  | violated Agreement | Sent=34 BlockDef<-MC_WithFork HashRank<-MC_WithForkRank InitPublished={"A","B"} Owner<-MC_OwnerCareless
+pending-fork-34-honest  | MC_Pending      | base                                  | holds    | Sent=34 BlockDef<-MC_WithFork HashRank<-MC_WithForkRank InitPublished={"A","B"}
+
+# A fork while a balance moves from one voter to the other: voters of 34 and 33, 33 moving
+redelegation-33-safety  | MC_Redelegation | base                                  | holds    |
+redelegation-34         | MC_Redelegation | base                                  | violated Agreement | W1=33 W2=33
+redelegation-rollback   | MC_Redelegation | base                                  | holds    | Faults<-MC_FaultsRollback
+redelegation-33-split   | MC_Redelegation | invariant NoFinalVoteSplit            | violated |
+redelegation-33-stuck   | MC_Redelegation | invariant NoDeadEnd                   | violated |
+redelegation-33-lone    | MC_Redelegation | invariant MC_CementedByAllOrNone      | violated |
+
+# The same between voters of 60 and 40, and of 51 and 49: how much lets two ledgers disagree about the heavier voter
+redelegation-9-no-split | MC_Redelegation | invariant NoFinalVoteSplit            | holds    | W1=51 W2=40
+redelegation-9-live     | MC_Redelegation | property EventuallySettled            | holds    | W1=51 W2=40
+redelegation-10-split   | MC_Redelegation | invariant NoFinalVoteSplit            | violated | W1=50 W2=40
+redelegation-1-split    | MC_Redelegation | invariant NoFinalVoteSplit            | violated | W1=50 W2=49
+
+# No fork: a balance leaves for a representative that never votes
+leaving-33-settles      | MC_Redelegation | invariant NoDeadEnd                   | holds    | To=other BlockDef<-MC_OnlyMove HashRank<-MC_OnlyMoveRank InitPublished={}
+leaving-34-halts        | MC_Redelegation | invariant NoDeadEnd                   | violated | W1=33 W2=33 To=other BlockDef<-MC_OnlyMove HashRank<-MC_OnlyMoveRank InitPublished={}
+leaving-34-trend        | MC_Redelegation | invariant NoDeadEnd                   | holds    | W1=33 W2=33 To=other BlockDef<-MC_OnlyMove HashRank<-MC_OnlyMoveRank InitPublished={} DynamicQuorum=TRUE MinOnline=50
+leaving-34-floor        | MC_Redelegation | invariant NoDeadEnd                   | violated | W1=33 W2=33 To=other BlockDef<-MC_OnlyMove HashRank<-MC_OnlyMoveRank InitPublished={} DynamicQuorum=TRUE MinOnline=70
+leaving-34-undone       | MC_Redelegation | invariant NoDeadEnd                   | holds    | W1=33 W2=33 To=other BlockDef<-MC_MoveAndBack HashRank<-MC_MoveAndBackRank InitPublished={}
+
+# A fork while a balance arrives from a representative that never votes: voters of 31 and 14, trended weight 45
+arriving-35-static      | MC_Redelegation | base                                  | violated Agreement | W1=31 W2=14 WOther=20 From=other InitTrended=45
+arriving-35-dynamic     | MC_Redelegation | base                                  | holds    | W1=31 W2=14 WOther=20 From=other InitTrended=45 DynamicQuorum=TRUE MinOnline=40
+arriving-35-unseen      | MC_Redelegation | base                                  | violated Agreement | W1=31 W2=14 WOther=20 From=other InitTrended=45 DynamicQuorum=TRUE MinOnline=40 TrimLive=TRUE
+arriving-55-dynamic     | MC_Redelegation | base                                  | violated Agreement | W1=31 W2=14 From=other InitTrended=45 DynamicQuorum=TRUE MinOnline=40
+
+# A fork whose two blocks name different voters for the balance of the account that signed them
+weighted-33-safety      | MC_WeightedFork | base                                  | holds    |
+weighted-34-agreement   | MC_WeightedFork | base                                  | violated Agreement | W1=33 W2=33
+weighted-5-settles      | MC_WeightedFork | invariant NoDeadEnd                   | holds    | W1=55 W2=40
+weighted-5-live         | MC_WeightedFork | property EventuallySettled            | holds    | W1=55 W2=40
+weighted-20-frozen      | MC_WeightedFork | invariant MC_NoDeadEndWithoutFinal    | violated | W1=40 W2=40
+weighted-20-split       | MC_WeightedFork | invariant NoFinalVoteSplit            | violated | W1=40 W2=40
+
+# The same fork between three voters
+weighted-three-safety   | MC_WeightedFork | base                                  | holds    | W1=17 W2=33 W3=17 Nodes={n1,n2,n3} Voters={n1,n2,n3} InitUp={n1,n2,n3}
+weighted-three-34       | MC_WeightedFork | base                                  | violated Agreement | W1=17 W2=33 W3=16 Nodes={n1,n2,n3} Voters={n1,n2,n3} InitUp={n1,n2,n3}
+weighted-three-frozen   | MC_WeightedFork | invariant MC_NoDeadEndWithoutFinal    | violated | W1=45 W2=25 W3=20 Nodes={n1,n2,n3} Voters={n1,n2,n3} InitUp={n1,n2,n3}
+
+# The same fork next to a Byzantine representative: Byzantine weight and the balance add up
+weighted-byz-17-16      | MC_WeightedFork | base                                  | holds    | W1=34 W2=33 W3=17 Byzantine={n3} ByzNormalTs={1}
+weighted-byz-17-17      | MC_WeightedFork | base                                  | violated Agreement | W1=33 W2=33 W3=17 Byzantine={n3} ByzNormalTs={1}
+weighted-byz-32-1       | MC_WeightedFork | base                                  | holds    | W1=34 W2=33 W3=32 Byzantine={n3} ByzNormalTs={1}
+weighted-byz-33-1       | MC_WeightedFork | base                                  | violated Agreement | W1=33 W2=33 W3=33 Byzantine={n3} ByzNormalTs={1}
+
+# The accounts around a forked send that can no longer be confirmed
+dependencies-safety     | MC_Dependencies | base                                  | holds    |
+dependencies-honest     | MC_Dependencies | invariant HonestNeverStuck            | holds    |
+dependencies-careless   | MC_Dependencies | invariant MC_ReceiveSettles           | violated |
+
+# A forked send between three voters, received before it is confirmed
+forked-send-safety      | MC_ForkedSend   | base                                  | holds    |
+forked-send-receive     | MC_ForkedSend   | invariant MC_ReceiveSettles           | violated |
