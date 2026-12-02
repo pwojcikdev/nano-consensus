@@ -330,5 +330,5 @@ These take longer than anything in `checks.txt`. `fork-safety-rollback` above is
 | `fork-rollback-deeper` | The properties that must hold for `MC_Fork` with one election timeout, one backlog rollback and four non-final votes per voter instead of two | 5.8 million states, 10 minutes |
 | `fork-safety-restart` | The properties that must hold for `MC_Fork` with one restart, election timeout and cache eviction | 8.4 million states, 10 minutes |
 | `four-voters-safety` | The properties that must hold for `MC_FourVoters` | 19.5 million states, 50 minutes |
-| `byzantine-three-safety` | The properties that must hold for `MC_ByzantineThree` with the byzantine representative at 33% | 4.7 million states, 10 minutes |
 | `second-fork-safety` | The properties that must hold for `MC_SecondFork`: the account of `MC_Fork` signs two more blocks on top of the first of its two. Three honest voters (34, 33, 33) stay online, and the second pair has its elections at a node once that node has cemented the block under it. | 5.7 million states, 10 minutes |
+| `byzantine-three-safety` | The properties that must hold for `MC_ByzantineThree` with the byzantine representative at 33% | 4.7 million states, 10 minutes |
