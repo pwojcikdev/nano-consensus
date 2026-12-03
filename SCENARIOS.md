@@ -2,7 +2,7 @@
 
 Every scenario of the [Nano consensus model](README.md), with how each check of `checks.txt` and `checks-slow.txt` came out and what the random runs of `simulations.txt` measured. Rule numbers refer to [What is modelled](README.md#what-is-modelled) and property names to [Properties](README.md#properties); [FINDINGS.md](FINDINGS.md) says what the results show. Scenarios are grouped by theme, in the order of `checks.txt`.
 
-Weights are out of 100 and delta is 67 unless a scenario moves it. "States" counts the distinct states TLC explored; a check that finds a violation stops at the first one. A violated probe is a result, not a failed check: `checks.txt` records the outcome each check is expected to have, and every check below has it.
+Weights are out of 100 and delta is 67 unless a scenario moves it. "States" counts the distinct states TLC explored. A check that holds explores them all, so its count is exact; one that finds a violation stops at the first, and which comes first depends on how the workers' searches interleave, so its count changes from run to run. The counts below come from one run of `checks.txt` on 64 workers with TLA+ revision `faafd17`. A violated probe is a result, not a failed check: `checks.txt` records the outcome each check is expected to have, and every check below has it.
 
 ## Baseline
 
@@ -32,7 +32,7 @@ One account signs two blocks at a root. Two voters of 60 and 40 hold the weight;
 | `observer-live` | `EventuallySettled` | holds | 6,609 |
 | `observer-restart` | `NoDeadEnd`, with one restart, election timeout and cache eviction | holds | 1,642,759 |
 | `observer-restart-live` | `EventuallySettled`, with the same | holds | 1,642,759 |
-| `observer-rollback` | `NoDeadEnd`, with one election timeout and one backlog rollback | violated | 235,646 |
+| `observer-rollback` | `NoDeadEnd`, with one election timeout and one backlog rollback | violated | 246,576 |
 | `observer-all-faults` | The properties that must hold, with one restart, election timeout, cache eviction and backlog rollback | hold | 10,334,731 |
 
 ### Blocks built on a fork: `MC_Successors`
@@ -55,11 +55,11 @@ One account signs two blocks at a root. Three honest voters (34, 33, 33) stay on
 | `fork-safety` | The properties that must hold | hold | 118,646 |
 | `fork-safety-deeper` | The same with four non-final votes per voter instead of two | hold | 288,490 |
 | `fork-safety-rollback` \* | The same with one election timeout and one backlog rollback | hold | 7,176,993 |
-| `fork-split` | `NoFinalVoteSplit` | violated | 22,204 |
-| `fork-hopeless` | `EveryRootWinnable` | violated | 59,911 |
-| `fork-dead-end` | `NoDeadEnd` | violated | 93,820 |
-| `fork-live` | `EventuallySettled` | violated | 221,719 |
-| `fork-blocked-final` | `FinalQuorumConfirms` | violated | 6,390 |
+| `fork-split` | `NoFinalVoteSplit` | violated | 20,707 |
+| `fork-hopeless` | `EveryRootWinnable` | violated | 59,727 |
+| `fork-dead-end` | `NoDeadEnd` | violated | 93,163 |
+| `fork-live` | `EventuallySettled` | violated | 235,543 |
+| `fork-blocked-final` | `FinalQuorumConfirms` | violated | 8,088 |
 
 \* in `checks-slow.txt`
 
@@ -69,8 +69,8 @@ The same fork between four honest voters of 25 each, so that quorum takes three 
 
 | Check | Asks | Outcome | States |
 |---|---|---|---|
-| `four-voters-split` | `NoFinalVoteSplit` | violated | 96,063 |
-| `four-voters-hopeless` | `EveryRootWinnable` | violated | 2,496,867 |
+| `four-voters-split` | `NoFinalVoteSplit` | violated | 88,437 |
+| `four-voters-hopeless` | `EveryRootWinnable` | violated | 2,363,645 |
 
 ## After a final vote split
 
@@ -82,7 +82,7 @@ Starts where a representative of weight k has its final vote on record for block
 |---|---|---|---|
 | `bound-16-settles` | `NoDeadEnd`, k = 16 | holds | 532 |
 | `bound-30-dead-end` | `NoDeadEnd`, k = 30 | violated | 868 |
-| `bound-30-ordering` | No node ever cements at the root, k = 30 | violated | 210 |
+| `bound-30-ordering` | No node ever cements at the root, k = 30 | violated | 362 |
 | `bound-35-stuck` | No node ever cements at the root, k = 35, with restarts, election timeouts and cache evictions | holds | 111,975 |
 
 ### After a split, weight moves: `MC_BoundMove`
@@ -92,15 +92,15 @@ Starts like `MC_Bound` with two voters: one holding 35 has its final vote on rec
 | Check | Asks | Outcome | States |
 |---|---|---|---|
 | `bound-away-19-settles` | `NoDeadEnd`, 19 of the 35 move to the other voter | holds | 1,136 |
-| `bound-away-18-dead-end` | `NoDeadEnd`, 18 move | violated | 1,119 |
-| `bound-away-2-ordering` | No node ever cements at the root, 2 move | violated | 75 |
+| `bound-away-18-dead-end` | `NoDeadEnd`, 18 move | violated | 1,136 |
+| `bound-away-2-ordering` | No node ever cements at the root, 2 move | violated | 175 |
 | `bound-away-1-stuck` | The same, 1 moves | holds | 625 |
 | `bound-away-rollback` | `NoDeadEnd`, 20 move, with one election timeout and one backlog rollback | holds | 40,412 |
 | `bound-gone-stuck` | No node ever cements at the root, all 35 move to a representative that never votes | holds | 375 |
-| `bound-toward-1` | `NoDeadEnd`, 16 bound and 1 more moves to it | violated | 777 |
+| `bound-toward-1` | `NoDeadEnd`, 16 bound and 1 more moves to it | violated | 782 |
 | `bound-toward-18` | No dead end with the root cemented at one node only, 16 bound and 18 more move to it | violated | 812 |
 | `bound-three-20-settles` | `NoDeadEnd`, with the third voter of `MC_Bound`, 20 of the 35 move | holds | 1,195,764 |
-| `bound-three-18-dead-end` | The same, 18 move | violated | 549,465 |
+| `bound-three-18-dead-end` | The same, 18 move | violated | 552,410 |
 
 ### A split, then offline weight returns: `MC_Returning`
 
@@ -110,10 +110,10 @@ Starts like `MC_Bound`: a representative of weight k has its final vote on recor
 |---|---|---|---|
 | `returning-16-settles` | `NoDeadEnd`, k = 16 | holds | 89,296 |
 | `returning-16-live` | `EventuallySettled`, k = 16 | holds | 89,296 |
-| `returning-30-dead-end` | `NoDeadEnd`, k = 30 | violated | 72,474 |
-| `returning-30-ordering` | No node ever cements at the root, k = 30 | violated | 1,580 |
+| `returning-30-dead-end` | `NoDeadEnd`, k = 30 | violated | 73,216 |
+| `returning-30-ordering` | No node ever cements at the root, k = 30 | violated | 3,048 |
 | `returning-35-stuck` | No node ever cements at the root, k = 35 | holds | 48,425 |
-| `returning-35-fixed` | The same with online weight tracking off, so that delta stays at 56 | violated | 383 |
+| `returning-35-fixed` | The same with online weight tracking off, so that delta stays at 56 | violated | 815 |
 
 ## Byzantine representatives
 
@@ -124,10 +124,10 @@ One account signs two blocks at a root. Two honest voters share the weight the b
 | Check | Asks | Outcome | States |
 |---|---|---|---|
 | `byzantine-33-safety` | The properties that must hold, byzantine weight 33 | hold | 17,030 |
-| `byzantine-34-agreement` | The same, byzantine weight 34 | `Agreement` violated | 5,171 |
-| `byzantine-20-dead-end` | `NoDeadEnd`, byzantine weight 20 | violated | 2,179 |
+| `byzantine-34-agreement` | The same, byzantine weight 34 | `Agreement` violated | 8,030 |
+| `byzantine-20-dead-end` | `NoDeadEnd`, byzantine weight 20 | violated | 2,591 |
 | `byzantine-20-no-fork` | `NoDeadEnd`, byzantine weight 20, a single block at the root | holds | 164 |
-| `byzantine-2-split` | `NoFinalVoteSplit`, byzantine weight 2 | violated | 6,024 |
+| `byzantine-2-split` | `NoFinalVoteSplit`, byzantine weight 2 | violated | 6,394 |
 
 In the checks below the nodes track the online weight with a minimum of 60, and their trended weight starts at the honest weight alone: the byzantine representative has been away long enough to drop out of it. It shows up and falls silent as it likes.
 
@@ -136,7 +136,7 @@ In the checks below the nodes track the online weight with a minimum of 60, and 
 | `byzantine-33-absent` | The properties that must hold, byzantine weight 33 | hold | 98,744 |
 | `byzantine-33-expiring` | The same with one election timeout | hold | 1,144,088 |
 | `byzantine-14-absent` | The same, byzantine weight 14 | hold | 61,984 |
-| `byzantine-14-stale` | The same, byzantine weight 14, without rule 9 | `Agreement` violated | 59,763 |
+| `byzantine-14-stale` | The same, byzantine weight 14, without rule 9 | `Agreement` violated | 94,131 |
 | `byzantine-13-stale` | The same, byzantine weight 13, without rule 9 | hold | 165,424 |
 
 ### A byzantine representative next to three voters: `MC_ByzantineThree`
@@ -145,7 +145,7 @@ The same fork with three honest voters. With the byzantine representative at 33%
 
 | Check | Asks | Outcome | States |
 |---|---|---|---|
-| `byzantine-three-34` | The properties that must hold, byzantine weight 34% | `Agreement` violated | 1,331,920 |
+| `byzantine-three-34` | The properties that must hold, byzantine weight 34% | `Agreement` violated | 1,897,134 |
 
 ## Online weight and the quorum delta
 
@@ -156,9 +156,9 @@ One account signs two blocks at a root while two voters of 50 each may lose sigh
 | Check | Asks | Outcome | States |
 |---|---|---|---|
 | `partition-history` | The properties that must hold, minimum 60, trended weight 100 | hold | 1,492 |
-| `partition-no-history` | The same, minimum 60, no trended weight | `Agreement` violated | 8,580 |
+| `partition-no-history` | The same, minimum 60, no trended weight | `Agreement` violated | 8,471 |
 | `partition-high-minimum` | The same, minimum 77, no trended weight | hold | 5,968 |
-| `partition-low-minimum` | The same, minimum 50, trended weight 100 | `Agreement` violated | 11,327 |
+| `partition-low-minimum` | The same, minimum 50, trended weight 100 | `Agreement` violated | 9,949 |
 
 ### Weight that never votes: `MC_Offline`
 
@@ -183,7 +183,7 @@ No forks, every owner honest. An account under the first voter sends its whole b
 | `pending-34-trend` | `NoDeadEnd`, 34 sent, online weight tracked, minimum 50 | holds | 262 |
 | `pending-34-floor` | The same, minimum 70 | violated | 15 |
 | `pending-fork-33-safety` | The properties that must hold next to a fork of another account, 33 sent and received early | hold | 217,985 |
-| `pending-fork-34-early` | The same, 34 sent and received early | `Agreement` violated | 9,598 |
+| `pending-fork-34-early` | The same, 34 sent and received early | `Agreement` violated | 10,428 |
 | `pending-fork-34-honest` | The same, 34 sent, the receiver waits | hold | 20,639 |
 
 ## Moving weight
@@ -195,15 +195,15 @@ One account signs two blocks at a root while the honest owner of another account
 | Check | Asks | Outcome | States |
 |---|---|---|---|
 | `redelegation-33-safety` | The properties that must hold, 33 moving | hold | 42,313 |
-| `redelegation-34` | The same, 34 moving between voters of 33 each | `Agreement` violated | 3,198 |
+| `redelegation-34` | The same, 34 moving between voters of 33 each | `Agreement` violated | 4,751 |
 | `redelegation-rollback` | The same as the first, with one election timeout and one backlog rollback | hold | 1,759,155 |
-| `redelegation-33-split` | `NoFinalVoteSplit`, 33 moving | violated | 14,384 |
-| `redelegation-33-stuck` | `NoDeadEnd`, 33 moving | violated | 33,223 |
-| `redelegation-33-lone` | No dead end with the root cemented at one node only, 33 moving | violated | 33,218 |
+| `redelegation-33-split` | `NoFinalVoteSplit`, 33 moving | violated | 14,544 |
+| `redelegation-33-stuck` | `NoDeadEnd`, 33 moving | violated | 32,853 |
+| `redelegation-33-lone` | No dead end with the root cemented at one node only, 33 moving | violated | 33,308 |
 | `redelegation-9-no-split` | `NoFinalVoteSplit`, voters of 60 and 40, 9 of the 60 moving | holds | 8,025 |
 | `redelegation-9-live` | `EventuallySettled`, the same | holds | 8,025 |
-| `redelegation-10-split` | `NoFinalVoteSplit`, voters of 60 and 40, 10 of the 60 moving | violated | 5,239 |
-| `redelegation-1-split` | `NoFinalVoteSplit`, voters of 51 and 49, 1 of the 51 moving | violated | 5,027 |
+| `redelegation-10-split` | `NoFinalVoteSplit`, voters of 60 and 40, 10 of the 60 moving | violated | 5,946 |
+| `redelegation-1-split` | `NoFinalVoteSplit`, voters of 51 and 49, 1 of the 51 moving | violated | 5,921 |
 
 Without the fork, the balance leaves for a representative that never votes:
 
@@ -219,10 +219,10 @@ With the fork, the balance arrives from a representative that never votes. The v
 
 | Check | Asks | Outcome | States |
 |---|---|---|---|
-| `arriving-35-static` | The properties that must hold, 35 arriving at the second voter, delta fixed at 30 | `Agreement` violated | 2,824 |
+| `arriving-35-static` | The properties that must hold, 35 arriving at the second voter, delta fixed at 30 | `Agreement` violated | 3,530 |
 | `arriving-35-dynamic` | The same, online weight tracked, minimum 40 | hold | 157,814 |
-| `arriving-35-unseen` | The same, and a node may lose sight of a running voter | `Agreement` violated | 29,339 |
-| `arriving-55-dynamic` | The same as the second, 55 arriving | `Agreement` violated | 4,145 |
+| `arriving-35-unseen` | The same, and a node may lose sight of a running voter | `Agreement` violated | 30,980 |
+| `arriving-55-dynamic` | The same as the second, 55 arriving | `Agreement` violated | 5,413 |
 
 ### A fork that carries the balance: `MC_WeightedFork`
 
@@ -231,18 +231,18 @@ One account signs two change blocks at a root, each naming a different voter, an
 | Check | Asks | Outcome | States |
 |---|---|---|---|
 | `weighted-33-safety` | The properties that must hold; voters of 34 and 33, the account holds 33 | hold | 594 |
-| `weighted-34-agreement` | The same; voters of 33 and 33, the account holds 34 | `Agreement` violated | 459 |
+| `weighted-34-agreement` | The same; voters of 33 and 33, the account holds 34 | `Agreement` violated | 456 |
 | `weighted-three-safety` | The same; voters of 17, 33 and 17, the account holds 33 | hold | 295,746 |
-| `weighted-three-34` | The same; voters of 17, 33 and 16, the account holds 34 | `Agreement` violated | 16,626 |
+| `weighted-three-34` | The same; voters of 17, 33 and 16, the account holds 34 | `Agreement` violated | 18,846 |
 | `weighted-5-settles` | `NoDeadEnd`; voters of 55 and 40, the account holds 5 | holds | 321 |
 | `weighted-5-live` | `EventuallySettled`, the same | holds | 321 |
-| `weighted-20-frozen` | A dead end comes only after a final vote; voters of 40 and 40, the account holds 20 | violated | 209 |
-| `weighted-three-frozen` | The same; voters of 45, 25 and 20, the account holds 10 | violated | 35,630 |
-| `weighted-20-split` | `NoFinalVoteSplit`; voters of 40 and 40, the account holds 20 | violated | 446 |
+| `weighted-20-frozen` | A dead end comes only after a final vote; voters of 40 and 40, the account holds 20 | violated | 319 |
+| `weighted-three-frozen` | The same; voters of 45, 25 and 20, the account holds 10 | violated | 36,117 |
+| `weighted-20-split` | `NoFinalVoteSplit`; voters of 40 and 40, the account holds 20 | violated | 475 |
 | `weighted-byz-17-16` | The properties that must hold; byzantine weight 17, the account holds 16 | hold | 15,389 |
-| `weighted-byz-17-17` | The same; byzantine weight 17, the account holds 17 | `Agreement` violated | 3,572 |
+| `weighted-byz-17-17` | The same; byzantine weight 17, the account holds 17 | `Agreement` violated | 5,042 |
 | `weighted-byz-32-1` | The same; byzantine weight 32, the account holds 1 | hold | 13,511 |
-| `weighted-byz-33-1` | The same; byzantine weight 33, the account holds 1 | `Agreement` violated | 3,379 |
+| `weighted-byz-33-1` | The same; byzantine weight 33, the account holds 1 | `Agreement` violated | 4,988 |
 
 ## Dependencies between accounts
 
@@ -263,7 +263,7 @@ Starts from nothing. One account signs two sends at a root, to different account
 | Check | Asks | Outcome | States |
 |---|---|---|---|
 | `forked-send-safety` | The properties that must hold | hold | 1,329,382 |
-| `forked-send-receive` | The receive is decided at every node | violated | 534,500 |
+| `forked-send-receive` | The receive is decided at every node | violated | 546,456 |
 
 ## Random runs of a fork: `MC_Weights`
 

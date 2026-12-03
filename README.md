@@ -25,7 +25,7 @@ The short answer: under the node's rules no scenario reaches two nodes with diff
 
 ## Running
 
-The scripts need bash, curl and Java 11 or later. On first use they fetch `tla2tools.jar` from the TLA+ 1.8.0 release line into `.tlc/`; the latest stable release, 1.7.4, lacks options they pass. The results below come from the tools built at TLA+ revision `1138302` (2026-11-26).
+The scripts need bash, curl and Java 11 or later. On first use they fetch `tla2tools.jar` from the TLA+ 1.8.0 release line into `.tlc/`; the latest stable release, 1.7.4, lacks options they pass. The check results in `SCENARIOS.md` come from TLA+ revision `faafd17` (2026-12-01), the rates of the random runs from revision `1138302` (2026-11-26).
 
 ```bash
 ./check.sh                           # every check in checks.txt

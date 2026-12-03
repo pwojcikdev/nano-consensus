@@ -59,7 +59,7 @@ Containers and images carry the label `nano-tla`. A collected run removes its co
 
 ## Changing things
 
-- After a model change, run all of `checks.txt` and compare outcomes and state counts with the tables in `SCENARIOS.md`; every row there must match a run. A changed state count without a changed outcome still needs its row updated.
+- After a model change, run all of `checks.txt` and compare with the tables in `SCENARIOS.md`: every outcome must match, and so must the state count of every check that holds; a changed count there still needs its row updated. A violated check stops at whichever violation its workers find first, so its count differs between runs; take those counts from the same run as the rest.
 - A new check goes into the list its runtime fits (up to about a quarter of an hour: `checks.txt`), with a row in its scenario's table in `SCENARIOS.md`. A slow check that has not finished is listed as an expectation, not a result.
 - Keep findings in `FINDINGS.md` tied to the check ids that show them, and rates to the lines of `simulations.txt` and the settings they ran with.
 - Do not change the node's rules in the model to explore a fix without saying so; a what-if goes behind a constant that defaults to the node's behaviour, as `StaleVotes` does.
